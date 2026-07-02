@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum DriverStatus {
+  AVAILABLE
+  BUSY
+  OFFLINE
+}
+
+enum RideStatus {
+  REQUESTED
+  SEARCHING
+  ASSIGNED
+  TIMEOUT
+  COMPLETED
+  CANCELLED
+}
+
+enum NotificationStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+model Driver {
+  id              String   @id @default(cuid())
+
+  name            String
+
+  phone           String   @unique
+
+  latitude        Float
+
+  longitude       Float
+
+  status          DriverStatus @default(AVAILABLE)
+
+  socketId        String?
+
+  notifications   RideNotification[]
+
+  assignedRides   Ride[] @relation("AssignedDriver")
+
+  createdAt       DateTime @default(now())
+
+  updatedAt       DateTime @updatedAt
+}
+
+model Ride {
+  id                 String     @id @default(cuid())
+
+  riderName          String
+
+  pickupLat          Float
+  pickupLng          Float
+
+  dropLat            Float
+  dropLng            Float
+
+  status             RideStatus @default(REQUESTED)
+
+  assignedDriverId   String?
+
+  assignedDriver     Driver? @relation("AssignedDriver", fields: [assignedDriverId], references: [id])
+
+  notifications      RideNotification[]
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model RideNotification {
+
+  id String @id @default(cuid())
+
+  rideId String
+
+  driverId String
+
+  status NotificationStatus @default(PENDING)
+
+  notifiedAt DateTime @default(now())
+
+  respondedAt DateTime?
+
+  ride Ride @relation(fields:[rideId], references:[id])
+
+  driver Driver @relation(fields:[driverId], references:[id])
+}
